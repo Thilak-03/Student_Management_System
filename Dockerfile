@@ -21,8 +21,8 @@ RUN rm -rf /usr/local/tomcat/webapps/*
 
 # Deploy student application
 COPY --from=build \
-    /app/target/StudentRegistrationSystem.war \
-    /usr/local/tomcat/webapps/StudentRegistrationSystem.war
+/app/target/StudentRegistrationSystem.war \
+/usr/local/tomcat/webapps/StudentRegistrationSystem.war
 
 EXPOSE 10000
 
