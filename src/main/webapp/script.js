@@ -1,6 +1,6 @@
 
 document.addEventListener("DOMContentLoaded", () => {
-    const API_URL ="https://YOUR-RENDER-URL.onrender.com/StudentRegistrationSystem/students";
+    const API_URL = "https://YOUR-RENDER-SERVICE.onrender.com/StudentRegistrationSystem/students";
 
     const form = document.getElementById("studentForm");
     const tableBody = document.getElementById("studentTable");
