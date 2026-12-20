@@ -1,274 +1,151 @@
-
 package com.student;
 
-import java.io.BufferedReader;
-import java.io.IOException;
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.SQLException;
-
-import jakarta.servlet.annotation.WebServlet;
-import jakarta.servlet.http.HttpServlet;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
-
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import com.google.gson.Gson;
+import com.google.gson.JsonObject;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.annotation.WebServlet;
+import jakarta.servlet.http.*;
+import java.io.IOException;
+import java.sql.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.Collectors;
 
 @WebServlet("/students")
 public class StudentServlet extends HttpServlet {
 
     private final Gson gson = new Gson();
 
-    // Read JSON request body
-    private JsonObject readJson(HttpServletRequest request)
-            throws IOException {
-
-        request.setCharacterEncoding("UTF-8");
-
-        StringBuilder body = new StringBuilder();
-        String line;
-
-        try (BufferedReader reader = request.getReader()) {
-            while ((line = reader.readLine()) != null) {
-                body.append(line);
-            }
-        }
-
-        return JsonParser.parseString(body.toString())
-                         .getAsJsonObject();
+    static class Student {
+        int id;
+        String name;
+        String email;
+        String phone;
+        String course;
     }
 
-    // Send JSON response
-    private void sendJson(HttpServletResponse response,
-                          int status, Object data)
-            throws IOException {
-
-        response.setStatus(status);
-        response.setContentType("application/json");
-        response.setCharacterEncoding("UTF-8");
-
-        response.getWriter().write(gson.toJson(data));
-    }
-
-    // GET: Display all students
+    // Creates the table automatically if it does not exist.
     @Override
-    protected void doGet(HttpServletRequest request,
-                         HttpServletResponse response)
-            throws IOException {
+    public void init() throws ServletException {
+        try (Connection c = DBConnection.getConnection();
+             Statement s = c.createStatement()) {
+            s.executeUpdate("CREATE TABLE IF NOT EXISTS students ("
+                    + "id INT AUTO_INCREMENT PRIMARY KEY,"
+                    + "name VARCHAR(100) NOT NULL,"
+                    + "email VARCHAR(150),"
+                    + "phone VARCHAR(20),"
+                    + "course VARCHAR(100))");
+        } catch (Exception e) {
+            log("Could not create table on startup", e);
+        }
+    }
 
-        String sql = "SELECT id, name, register_no, department, email, phone "
-                   + "FROM students ORDER BY id";
+    private void send(HttpServletResponse resp, int status, Object body) throws IOException {
+        resp.setStatus(status);
+        resp.setContentType("application/json;charset=UTF-8");
+        resp.getWriter().write(gson.toJson(body));
+    }
 
-        try (Connection con = DBConnection.getConnection();
-             PreparedStatement ps = con.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
+    private void error(HttpServletResponse resp, int status, Exception e) throws IOException {
+        JsonObject o = new JsonObject();
+        o.addProperty("error", e.getClass().getSimpleName() + ": " + e.getMessage());
+        send(resp, status, o);
+    }
 
-            com.google.gson.JsonArray students =
-                    new com.google.gson.JsonArray();
+    private Student readStudent(HttpServletRequest req) throws IOException {
+        String body = req.getReader().lines().collect(Collectors.joining());
+        Student s = gson.fromJson(body, Student.class);
+        if (s == null || s.name == null || s.name.isBlank()) {
+            throw new IllegalArgumentException("name is required");
+        }
+        return s;
+    }
 
+    @Override
+    protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+        List<Student> list = new ArrayList<>();
+        try (Connection c = DBConnection.getConnection();
+             Statement st = c.createStatement();
+             ResultSet rs = st.executeQuery(
+                     "SELECT id, name, email, phone, course FROM students ORDER BY id DESC")) {
             while (rs.next()) {
-
-                JsonObject student = new JsonObject();
-
-                student.addProperty("id", rs.getInt("id"));
-                student.addProperty("name", rs.getString("name"));
-                student.addProperty("register_no",
-                        rs.getString("register_no"));
-                student.addProperty("department",
-                        rs.getString("department"));
-                student.addProperty("email", rs.getString("email"));
-                student.addProperty("phone", rs.getString("phone"));
-
-                students.add(student);
+                Student s = new Student();
+                s.id = rs.getInt("id");
+                s.name = rs.getString("name");
+                s.email = rs.getString("email");
+                s.phone = rs.getString("phone");
+                s.course = rs.getString("course");
+                list.add(s);
             }
-
-            sendJson(response, HttpServletResponse.SC_OK, students);
-
-        } catch (SQLException e) {
-
-            getServletContext().log(
-                    "DATABASE ERROR while loading students", e);
-
-            sendJson(response,
-                    HttpServletResponse.SC_INTERNAL_SERVER_ERROR,
-                    error("Unable to retrieve student records"));
+            send(resp, 200, list);
+        } catch (Exception e) {
+            error(resp, 500, e);
         }
     }
 
-    // POST: Add a new student
     @Override
-    protected void doPost(HttpServletRequest request,
-                          HttpServletResponse response)
-            throws IOException {
-
+    protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         try {
-            JsonObject data = readJson(request);
+            Student s = readStudent(req);
+            try (Connection c = DBConnection.getConnection();
+                 PreparedStatement ps = c.prepareStatement(
+                         "INSERT INTO students (name, email, phone, course) VALUES (?,?,?,?)",
+                         Statement.RETURN_GENERATED_KEYS)) {
+                ps.setString(1, s.name);
+                ps.setString(2, s.email);
+                ps.setString(3, s.phone);
+                ps.setString(4, s.course);
+                ps.executeUpdate();
+                try (ResultSet keys = ps.getGeneratedKeys()) {
+                    if (keys.next()) s.id = keys.getInt(1);
+                }
+            }
+            send(resp, 201, s);
+        } catch (IllegalArgumentException e) {
+            error(resp, 400, e);
+        } catch (Exception e) {
+            error(resp, 500, e);
+        }
+    }
 
-            String name = data.get("name").getAsString();
-            String registerNo = data.get("register_no").getAsString();
-            String department = data.get("department").getAsString();
-            String email = data.get("email").getAsString();
-            String phone = data.get("phone").getAsString();
-
-            String sql = "INSERT INTO students "
-                       + "(name, register_no, department, email, phone) "
-                       + "VALUES (?, ?, ?, ?, ?)";
-
-            try (Connection con = DBConnection.getConnection();
-                 PreparedStatement ps = con.prepareStatement(sql)) {
-
-                ps.setString(1, name);
-                ps.setString(2, registerNo);
-                ps.setString(3, department);
-                ps.setString(4, email);
-                ps.setString(5, phone);
-
+    @Override
+    protected void doPut(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+        try {
+            Student s = readStudent(req);
+            try (Connection c = DBConnection.getConnection();
+                 PreparedStatement ps = c.prepareStatement(
+                         "UPDATE students SET name=?, email=?, phone=?, course=? WHERE id=?")) {
+                ps.setString(1, s.name);
+                ps.setString(2, s.email);
+                ps.setString(3, s.phone);
+                ps.setString(4, s.course);
+                ps.setInt(5, s.id);
                 ps.executeUpdate();
             }
-
-            sendJson(response, HttpServletResponse.SC_CREATED,
-                    message("Student added successfully"));
-
-        } catch (SQLException e) {
-
-            getServletContext().log(
-                    "DATABASE ERROR while adding student", e);
-
-            sendJson(response,
-                    HttpServletResponse.SC_INTERNAL_SERVER_ERROR,
-                    error("Unable to add student. Register number may already exist."));
-
+            send(resp, 200, s);
+        } catch (IllegalArgumentException e) {
+            error(resp, 400, e);
         } catch (Exception e) {
-
-            sendJson(response,
-                    HttpServletResponse.SC_BAD_REQUEST,
-                    error("Invalid student data"));
+            error(resp, 500, e);
         }
     }
 
-    // PUT: Update an existing student
     @Override
-    protected void doPut(HttpServletRequest request,
-                         HttpServletResponse response)
-            throws IOException {
-
+    protected void doDelete(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         try {
-            JsonObject data = readJson(request);
-
-            int id = data.get("id").getAsInt();
-            String name = data.get("name").getAsString();
-            String registerNo = data.get("register_no").getAsString();
-            String department = data.get("department").getAsString();
-            String email = data.get("email").getAsString();
-            String phone = data.get("phone").getAsString();
-
-            String sql = "UPDATE students SET name=?, register_no=?, "
-                       + "department=?, email=?, phone=? WHERE id=?";
-
-            try (Connection con = DBConnection.getConnection();
-                 PreparedStatement ps = con.prepareStatement(sql)) {
-
-                ps.setString(1, name);
-                ps.setString(2, registerNo);
-                ps.setString(3, department);
-                ps.setString(4, email);
-                ps.setString(5, phone);
-                ps.setInt(6, id);
-
-                int rows = ps.executeUpdate();
-
-                if (rows == 0) {
-                    sendJson(response, HttpServletResponse.SC_NOT_FOUND,
-                            error("Student not found"));
-                    return;
-                }
-            }
-
-            sendJson(response, HttpServletResponse.SC_OK,
-                    message("Student updated successfully"));
-
-        } catch (SQLException e) {
-
-            getServletContext().log(
-                    "DATABASE ERROR while updating student", e);
-
-            sendJson(response,
-                    HttpServletResponse.SC_INTERNAL_SERVER_ERROR,
-                    error("Unable to update student"));
-
-        } catch (Exception e) {
-
-            sendJson(response,
-                    HttpServletResponse.SC_BAD_REQUEST,
-                    error("Invalid student data"));
-        }
-    }
-
-    // DELETE: Delete a student
-    @Override
-    protected void doDelete(HttpServletRequest request,
-                            HttpServletResponse response)
-            throws IOException {
-
-        try {
-            String idValue = request.getParameter("id");
-
-            // Also support id supplied in JSON body
-            if (idValue == null || idValue.isBlank()) {
-                JsonObject data = readJson(request);
-                idValue = data.get("id").getAsString();
-            }
-
-            int id = Integer.parseInt(idValue);
-
-            String sql = "DELETE FROM students WHERE id=?";
-
-            try (Connection con = DBConnection.getConnection();
-                 PreparedStatement ps = con.prepareStatement(sql)) {
-
+            int id = Integer.parseInt(req.getParameter("id"));
+            try (Connection c = DBConnection.getConnection();
+                 PreparedStatement ps = c.prepareStatement("DELETE FROM students WHERE id=?")) {
                 ps.setInt(1, id);
-
-                int rows = ps.executeUpdate();
-
-                if (rows == 0) {
-                    sendJson(response, HttpServletResponse.SC_NOT_FOUND,
-                            error("Student not found"));
-                    return;
-                }
+                ps.executeUpdate();
             }
-
-            sendJson(response, HttpServletResponse.SC_OK,
-                    message("Student deleted successfully"));
-
-        } catch (SQLException e) {
-
-            getServletContext().log(
-                    "DATABASE ERROR while deleting student", e);
-
-            sendJson(response,
-                    HttpServletResponse.SC_INTERNAL_SERVER_ERROR,
-                    error("Unable to delete student"));
-
+            JsonObject o = new JsonObject();
+            o.addProperty("deleted", id);
+            send(resp, 200, o);
+        } catch (NumberFormatException e) {
+            error(resp, 400, e);
         } catch (Exception e) {
-
-            sendJson(response,
-                    HttpServletResponse.SC_BAD_REQUEST,
-                    error("Invalid student ID"));
+            error(resp, 500, e);
         }
-    }
-
-    private JsonObject error(String message) {
-        JsonObject result = new JsonObject();
-        result.addProperty("error", message);
-        return result;
-    }
-
-    private JsonObject message(String message) {
-        JsonObject result = new JsonObject();
-        result.addProperty("message", message);
-        return result;
     }
 }
