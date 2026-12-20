@@ -1,15 +1,7 @@
-
-CREATE DATABASE IF NOT EXISTS studentdb;
-
-USE studentdb;
-
 CREATE TABLE IF NOT EXISTS students (
-    id INT PRIMARY KEY AUTO_INCREMENT,
-    name VARCHAR(100) NOT NULL,
-    register_no VARCHAR(30) NOT NULL UNIQUE,
-    department VARCHAR(50) NOT NULL,
-    email VARCHAR(100) NOT NULL,
-    phone VARCHAR(15) NOT NULL
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(100) NOT NULL,
+  email VARCHAR(150),
+  phone VARCHAR(20),
+  course VARCHAR(100)
 );
-
-SELECT * FROM students;
