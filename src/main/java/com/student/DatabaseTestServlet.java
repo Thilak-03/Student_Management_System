@@ -1,52 +1,26 @@
-
 package com.student;
 
-import java.io.IOException;
-import java.sql.Connection;
-import java.sql.SQLException;
-
 import jakarta.servlet.annotation.WebServlet;
-import jakarta.servlet.http.HttpServlet;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.*;
+import java.io.IOException;
+import java.sql.*;
 
-@WebServlet("/db-test")
+@WebServlet("/DatabaseTestServlet")
 public class DatabaseTestServlet extends HttpServlet {
 
     @Override
-    protected void doGet(HttpServletRequest request,
-                         HttpServletResponse response)
-            throws IOException {
-
-        response.setContentType("application/json");
-        response.setCharacterEncoding("UTF-8");
-
-        try (Connection connection = DBConnection.getConnection()) {
-
-            if (connection != null && !connection.isClosed()) {
-
-                response.setStatus(HttpServletResponse.SC_OK);
-
-                response.getWriter().write(
-                    "{\"status\":\"success\","
-                    + "\"message\":\"TiDB database connection successful\"}"
-                );
+    protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+        resp.setContentType("text/plain;charset=UTF-8");
+        try (Connection c = DBConnection.getConnection();
+             Statement s = c.createStatement()) {
+            resp.getWriter().println("DATABASE CONNECTED OK");
+            try (ResultSet rs = s.executeQuery("SELECT COUNT(*) FROM students")) {
+                if (rs.next()) resp.getWriter().println("students rows: " + rs.getInt(1));
             }
-
-        } catch (SQLException e) {
-
-            getServletContext().log(
-                "TIDB CONNECTION TEST FAILED", e
-            );
-
-            response.setStatus(
-                HttpServletResponse.SC_INTERNAL_SERVER_ERROR
-            );
-
-            response.getWriter().write(
-                "{\"status\":\"failed\","
-                + "\"message\":\"Database connection failed. Check Render logs.\"}"
-            );
+        } catch (Exception e) {
+            resp.setStatus(500);
+            resp.getWriter().println("DATABASE ERROR:");
+            resp.getWriter().println(e.getClass().getName() + ": " + e.getMessage());
         }
     }
 }
