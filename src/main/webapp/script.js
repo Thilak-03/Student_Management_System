@@ -12,13 +12,7 @@ const DEPARTMENTS = [
   "Electronics & Communication",
   "Electrical & Electronics",
   "Mechanical",
-  "Civil",
-  "Business Administration",
-  "Commerce",
-  "Mathematics",
-  "Physics",
-  "Chemistry",
-  "English"
+  "Civil"
 ];
 
 let students = [];
