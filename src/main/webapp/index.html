@@ -16,7 +16,7 @@
       <input id="name" placeholder="Name *">
       <input id="email" type="email" placeholder="Email">
       <input id="phone" placeholder="Phone">
-      <input id="course" placeholder="Course">
+      <select id="department"></select>
       <div class="row">
         <button id="saveBtn" onclick="saveStudent()">Save</button>
         <button class="secondary" onclick="resetForm()">Clear</button>
@@ -29,7 +29,7 @@
       <div class="table-wrap">
         <table>
           <thead>
-            <tr><th>ID</th><th>Name</th><th>Email</th><th>Phone</th><th>Course</th><th>Actions</th></tr>
+            <tr><th>S.No</th><th>Name</th><th>Email</th><th>Phone</th><th>Department</th><th>Actions</th></tr>
           </thead>
           <tbody id="studentTable"></tbody>
         </table>
