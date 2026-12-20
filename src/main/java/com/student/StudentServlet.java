@@ -11,7 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
-@WebServlet("/students")
+@WebServlet(urlPatterns = "/students", loadOnStartup = 1)
 public class StudentServlet extends HttpServlet {
 
     private final Gson gson = new Gson();
@@ -21,10 +21,10 @@ public class StudentServlet extends HttpServlet {
         String name;
         String email;
         String phone;
-        String course;
+        String department;
     }
 
-    // Creates the table automatically if it does not exist.
+    // Creates the table if missing, and renames the old "course" column to "department".
     @Override
     public void init() throws ServletException {
         try (Connection c = DBConnection.getConnection();
@@ -34,9 +34,24 @@ public class StudentServlet extends HttpServlet {
                     + "name VARCHAR(100) NOT NULL,"
                     + "email VARCHAR(150),"
                     + "phone VARCHAR(20),"
-                    + "course VARCHAR(100))");
+                    + "department VARCHAR(100))");
+
+            boolean hasCourse = false, hasDepartment = false;
+            DatabaseMetaData md = c.getMetaData();
+            try (ResultSet rs = md.getColumns(c.getCatalog(), null, "students", null)) {
+                while (rs.next()) {
+                    String col = rs.getString("COLUMN_NAME");
+                    if ("course".equalsIgnoreCase(col)) hasCourse = true;
+                    if ("department".equalsIgnoreCase(col)) hasDepartment = true;
+                }
+            }
+            if (hasCourse && !hasDepartment) {
+                s.executeUpdate("ALTER TABLE students CHANGE COLUMN course department VARCHAR(100)");
+            } else if (!hasDepartment) {
+                s.executeUpdate("ALTER TABLE students ADD COLUMN department VARCHAR(100)");
+            }
         } catch (Exception e) {
-            log("Could not create table on startup", e);
+            log("Could not prepare students table on startup", e);
         }
     }
 
@@ -67,14 +82,14 @@ public class StudentServlet extends HttpServlet {
         try (Connection c = DBConnection.getConnection();
              Statement st = c.createStatement();
              ResultSet rs = st.executeQuery(
-                     "SELECT id, name, email, phone, course FROM students ORDER BY id DESC")) {
+                     "SELECT id, name, email, phone, department FROM students ORDER BY id ASC")) {
             while (rs.next()) {
                 Student s = new Student();
                 s.id = rs.getInt("id");
                 s.name = rs.getString("name");
                 s.email = rs.getString("email");
                 s.phone = rs.getString("phone");
-                s.course = rs.getString("course");
+                s.department = rs.getString("department");
                 list.add(s);
             }
             send(resp, 200, list);
@@ -89,12 +104,12 @@ public class StudentServlet extends HttpServlet {
             Student s = readStudent(req);
             try (Connection c = DBConnection.getConnection();
                  PreparedStatement ps = c.prepareStatement(
-                         "INSERT INTO students (name, email, phone, course) VALUES (?,?,?,?)",
+                         "INSERT INTO students (name, email, phone, department) VALUES (?,?,?,?)",
                          Statement.RETURN_GENERATED_KEYS)) {
                 ps.setString(1, s.name);
                 ps.setString(2, s.email);
                 ps.setString(3, s.phone);
-                ps.setString(4, s.course);
+                ps.setString(4, s.department);
                 ps.executeUpdate();
                 try (ResultSet keys = ps.getGeneratedKeys()) {
                     if (keys.next()) s.id = keys.getInt(1);
@@ -114,11 +129,11 @@ public class StudentServlet extends HttpServlet {
             Student s = readStudent(req);
             try (Connection c = DBConnection.getConnection();
                  PreparedStatement ps = c.prepareStatement(
-                         "UPDATE students SET name=?, email=?, phone=?, course=? WHERE id=?")) {
+                         "UPDATE students SET name=?, email=?, phone=?, department=? WHERE id=?")) {
                 ps.setString(1, s.name);
                 ps.setString(2, s.email);
                 ps.setString(3, s.phone);
-                ps.setString(4, s.course);
+                ps.setString(4, s.department);
                 ps.setInt(5, s.id);
                 ps.executeUpdate();
             }
