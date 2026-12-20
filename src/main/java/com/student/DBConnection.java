@@ -1,37 +1,29 @@
-
 package com.student;
 
 import java.sql.Connection;
 import java.sql.DriverManager;
-import java.sql.SQLException;
 
 public class DBConnection {
 
-    public static Connection getConnection()
-            throws SQLException {
+    private static String env(String key, String fallback) {
+        String v = System.getenv(key);
+        return (v == null || v.isBlank()) ? fallback : v.trim();
+    }
 
-        String url = System.getenv("DB_URL");
-        String user = System.getenv("DB_USER");
-        String password = System.getenv("DB_PASSWORD");
+    public static Connection getConnection() throws Exception {
+        String host = env("DB_HOST", "localhost");
+        String port = env("DB_PORT", "4000");
+        String name = env("DB_NAME", "test");
+        String user = env("DB_USER", "root");
+        String pass = env("DB_PASSWORD", "");
 
-        if (url == null || url.isBlank()) {
-            throw new SQLException("DB_URL is missing");
-        }
+        // TiDB Cloud requires SSL. Use DB_SSL=false only for a local MySQL.
+        String ssl = env("DB_SSL", "true").equals("false") ? "DISABLED" : "VERIFY_IDENTITY";
 
-        if (user == null || user.isBlank()) {
-            throw new SQLException("DB_USER is missing");
-        }
+        String url = "jdbc:mysql://" + host + ":" + port + "/" + name
+                + "?sslMode=" + ssl + "&serverTimezone=UTC";
 
-        if (password == null || password.isBlank()) {
-            throw new SQLException("DB_PASSWORD is missing");
-        }
-
-        try {
-            Class.forName("com.mysql.cj.jdbc.Driver");
-        } catch (ClassNotFoundException e) {
-            throw new SQLException("MySQL JDBC driver not found", e);
-        }
-
-        return DriverManager.getConnection(url, user, password);
+        Class.forName("com.mysql.cj.jdbc.Driver");
+        return DriverManager.getConnection(url, user, pass);
     }
 }
