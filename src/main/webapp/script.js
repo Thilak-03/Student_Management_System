@@ -1,6 +1,5 @@
 // 1) Put your real Render URL here (used when the page is hosted on Vercel):
-const RENDER_URL = "https://student-management-system-xxxx.onrender.com/StudentRegistrationSystem";
-
+const RENDER_URL = "https://student-management-system-abcd.onrender.com/StudentRegistrationSystem";
 // 2) If the page is served by Tomcat itself (Render or localhost), use a relative path.
 const onTomcat = location.hostname.endsWith("onrender.com") || location.hostname === "localhost";
 const API = (onTomcat ? "/StudentRegistrationSystem" : RENDER_URL) + "/students";
