@@ -1,6 +1,4 @@
-
-.vscode/
-target/
-.git/
+target
+.git
+.vscode
 build-error.txt
-*.log
