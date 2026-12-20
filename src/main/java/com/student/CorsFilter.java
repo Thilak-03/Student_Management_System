@@ -1,59 +1,33 @@
-
 package com.student;
 
-import java.io.IOException;
-
-import jakarta.servlet.Filter;
-import jakarta.servlet.FilterChain;
-import jakarta.servlet.ServletException;
-import jakarta.servlet.ServletRequest;
-import jakarta.servlet.ServletResponse;
+import jakarta.servlet.*;
 import jakarta.servlet.annotation.WebFilter;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
 
 @WebFilter("/*")
 public class CorsFilter implements Filter {
 
     @Override
-    public void doFilter(
-            ServletRequest request,
-            ServletResponse response,
-            FilterChain chain)
+    public void doFilter(ServletRequest req, ServletResponse res, FilterChain chain)
             throws IOException, ServletException {
+        HttpServletRequest request = (HttpServletRequest) req;
+        HttpServletResponse response = (HttpServletResponse) res;
 
-        HttpServletRequest req =
-                (HttpServletRequest) request;
+        // Set ALLOWED_ORIGIN on Render to your Vercel URL to restrict access.
+        String origin = System.getenv("ALLOWED_ORIGIN");
+        if (origin == null || origin.isBlank()) origin = "*";
 
-        HttpServletResponse res =
-                (HttpServletResponse) response;
+        response.setHeader("Access-Control-Allow-Origin", origin);
+        response.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
+        response.setHeader("Access-Control-Allow-Headers", "Content-Type, Accept");
+        response.setHeader("Access-Control-Max-Age", "3600");
 
-        String origin = req.getHeader("Origin");
-
-        if ("https://studentregistrationform-red.vercel.app"
-                .equals(origin)) {
-
-            res.setHeader(
-                "Access-Control-Allow-Origin", origin
-            );
-            res.setHeader(
-                "Vary", "Origin"
-            );
-            res.setHeader(
-                "Access-Control-Allow-Methods",
-                "GET, POST, PUT, DELETE, OPTIONS"
-            );
-            res.setHeader(
-                "Access-Control-Allow-Headers",
-                "Content-Type, Accept"
-            );
-        }
-
-        if ("OPTIONS".equalsIgnoreCase(req.getMethod())) {
-            res.setStatus(HttpServletResponse.SC_NO_CONTENT);
+        if ("OPTIONS".equalsIgnoreCase(request.getMethod())) {
+            response.setStatus(HttpServletResponse.SC_OK);
             return;
         }
-
-        chain.doFilter(request, response);
+        chain.doFilter(req, res);
     }
 }
