@@ -7,32 +7,42 @@ import java.sql.SQLException;
 
 public class DBConnection {
 
-    private static final String URL =
-            System.getenv("DB_URL");
-
-    private static final String USER =
-            System.getenv("DB_USER");
-
-    private static final String PASSWORD =
-            System.getenv("DB_PASSWORD");
-
     public static Connection getConnection()
             throws SQLException {
 
-        if (URL == null || USER == null || PASSWORD == null) {
-            throw new SQLException(
-                "Database configuration is missing"
-            );
+        String url = System.getenv("DB_URL");
+        String user = System.getenv("DB_USER");
+        String password = System.getenv("DB_PASSWORD");
+
+        // Check environment variables
+        if (url == null || url.isBlank()) {
+            throw new SQLException("DB_URL is missing in Render");
         }
 
+        if (user == null || user.isBlank()) {
+            throw new SQLException("DB_USER is missing in Render");
+        }
+
+        if (password == null || password.isBlank()) {
+            throw new SQLException("DB_PASSWORD is missing in Render");
+        }
+
+        // Load MySQL JDBC driver
         try {
             Class.forName("com.mysql.cj.jdbc.Driver");
         } catch (ClassNotFoundException e) {
             throw new SQLException(
-                "MySQL driver not found", e
+                "MySQL JDBC driver not found in application", e
             );
         }
 
-        return DriverManager.getConnection(URL, USER, PASSWORD);
+        // Connect to TiDB
+        try {
+            return DriverManager.getConnection(url, user, password);
+        } catch (SQLException e) {
+            throw new SQLException(
+                "TiDB database connection failed: " + e.getMessage(), e
+            );
+        }
     }
 }
