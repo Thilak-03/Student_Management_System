@@ -15,7 +15,6 @@ public class CorsFilter implements Filter {
         HttpServletRequest request = (HttpServletRequest) req;
         HttpServletResponse response = (HttpServletResponse) res;
 
-        // Set ALLOWED_ORIGIN on Render to your Vercel URL to restrict access.
         String origin = System.getenv("ALLOWED_ORIGIN");
         if (origin == null || origin.isBlank()) origin = "*";
 
