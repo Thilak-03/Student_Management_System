@@ -1,5 +1,4 @@
 package com.student;
-
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import jakarta.servlet.ServletException;
@@ -10,12 +9,9 @@ import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
-
 @WebServlet(urlPatterns = "/students", loadOnStartup = 1)
 public class StudentServlet extends HttpServlet {
-
     private final Gson gson = new Gson();
-
     static class Student {
         int id;
         String name;
@@ -23,7 +19,6 @@ public class StudentServlet extends HttpServlet {
         String phone;
         String department;
     }
-
     @Override
     public void init() throws ServletException {
         try (Connection c = DBConnection.getConnection();
@@ -34,7 +29,6 @@ public class StudentServlet extends HttpServlet {
                     + "email VARCHAR(150),"
                     + "phone VARCHAR(20),"
                     + "department VARCHAR(100))");
-
             boolean hasCourse = false, hasDepartment = false;
             DatabaseMetaData md = c.getMetaData();
             try (ResultSet rs = md.getColumns(c.getCatalog(), null, "students", null)) {
@@ -53,19 +47,16 @@ public class StudentServlet extends HttpServlet {
             log("Could not prepare students table on startup", e);
         }
     }
-
     private void send(HttpServletResponse resp, int status, Object body) throws IOException {
         resp.setStatus(status);
         resp.setContentType("application/json;charset=UTF-8");
         resp.getWriter().write(gson.toJson(body));
     }
-
     private void error(HttpServletResponse resp, int status, Exception e) throws IOException {
         JsonObject o = new JsonObject();
         o.addProperty("error", e.getClass().getSimpleName() + ": " + e.getMessage());
         send(resp, status, o);
     }
-
     private Student readStudent(HttpServletRequest req) throws IOException {
         String body = req.getReader().lines().collect(Collectors.joining());
         Student s = gson.fromJson(body, Student.class);
@@ -74,7 +65,6 @@ public class StudentServlet extends HttpServlet {
         }
         return s;
     }
-
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         List<Student> list = new ArrayList<>();
@@ -96,7 +86,6 @@ public class StudentServlet extends HttpServlet {
             error(resp, 500, e);
         }
     }
-
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         try {
@@ -121,7 +110,6 @@ public class StudentServlet extends HttpServlet {
             error(resp, 500, e);
         }
     }
-
     @Override
     protected void doPut(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         try {
@@ -143,7 +131,6 @@ public class StudentServlet extends HttpServlet {
             error(resp, 500, e);
         }
     }
-
     @Override
     protected void doDelete(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         try {
