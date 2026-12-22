@@ -9,7 +9,6 @@
 <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 </properties>
 <dependencies>
-<!--  Tomcat 10.1 uses jakarta.*, NOT javax.*  -->
 <dependency>
 <groupId>jakarta.servlet</groupId>
 <artifactId>jakarta.servlet-api</artifactId>
@@ -28,7 +27,6 @@
 </dependency>
 </dependencies>
 <build>
-<!--  WAR name = URL path: /StudentRegistrationSystem  -->
 <finalName>StudentRegistrationSystem</finalName>
 <plugins>
 <plugin>
