@@ -17,7 +17,6 @@ public class DBConnection {
         String user = env("DB_USER", "root");
         String pass = env("DB_PASSWORD", "");
 
-        // TiDB Cloud requires SSL. Use DB_SSL=false only for a local MySQL.
         String ssl = env("DB_SSL", "true").equals("false") ? "DISABLED" : "VERIFY_IDENTITY";
 
         String url = "jdbc:mysql://" + host + ":" + port + "/" + name
