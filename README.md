@@ -1,18 +1,44 @@
-# Setup
+# Student Management System
 
-## Render -> Environment variables
-DB_HOST      = gateway01.xxxxx.prod.aws.tidbcloud.com   (from TiDB Cloud "Connect")
-DB_PORT      = 4000
-DB_NAME      = test            (your TiDB database name)
-DB_USER      = xxxxxxxx.root   (full username including the prefix)
-DB_PASSWORD  = your TiDB password
-ALLOWED_ORIGIN = https://studentregistrationform-red.vercel.app   (optional)
+A simple web app to manage students. You can add, edit and delete students, and choose the department from a list.
 
-## Test after deploy
-https://YOUR-APP.onrender.com/StudentRegistrationSystem/DatabaseTestServlet
-https://YOUR-APP.onrender.com/StudentRegistrationSystem/students
-https://YOUR-APP.onrender.com/StudentRegistrationSystem/        (frontend, served by Tomcat)
+**Live demo:** https://studentform-olive.vercel.app/
 
-## Vercel (optional)
-Deploy the 3 files from src/main/webapp (index.html, script.js, style.css).
-Edit RENDER_URL at the top of script.js first.
+> The backend is on a free plan, so the first load may take about a minute.
+
+## Features
+
+- Add, edit and delete students
+- Choose the department from a dropdown
+- Serial numbers (S.No) update automatically after a delete
+- The same email or phone number cannot be added twice
+- Checks that the email and phone number are valid
+
+## Technologies used
+
+- **Frontend:** HTML, CSS, JavaScript
+- **Backend:** Java (Servlets), Apache Tomcat
+- **Database:** TiDB Cloud (MySQL compatible)
+- **Build tool:** Maven
+- **Deployment:** Docker, Render (backend), Vercel (frontend)
+- **Other:** HikariCP (database connection pool), Gson (JSON), Git and GitHub
+
+## How it works
+
+The web page (Vercel) sends requests to the Java backend (Render). The backend reads and saves the data in the TiDB database and sends the result back to the page.
+
+## Project files
+
+- `StudentServlet.java` - add, list, edit and delete students
+- `DBConnection.java` - connects to the database
+- `AppInit.java` - creates the table when the app starts
+- `CorsFilter.java` - allows the Vercel page to call the backend
+- `index.html`, `script.js`, `style.css` - the web page
+
+## Note
+
+There is no login. Anyone with the link can edit the data, so do not store real personal details.
+
+## Author
+
+Thilak
