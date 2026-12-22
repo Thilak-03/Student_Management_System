@@ -1,10 +1,6 @@
-// 1) Put your real Render URL here (used when the page is hosted on Vercel):
 const RENDER_URL = "https://student-registration-form-taob.onrender.com/StudentRegistrationSystem";
-// 2) If the page is served by Tomcat itself (Render or localhost), use a relative path.
 const onTomcat = location.hostname.endsWith("onrender.com") || location.hostname === "localhost";
 const API = (onTomcat ? "/StudentRegistrationSystem" : RENDER_URL) + "/students";
-
-// Edit this list to change the department options.
 const DEPARTMENTS = [
   "Computer Science",
   "Information Technology",
@@ -14,24 +10,20 @@ const DEPARTMENTS = [
   "Mechanical",
   "Civil"
 ];
-
 let students = [];
-
 function fillDepartments(selected = "") {
   const sel = document.getElementById("department");
   const list = DEPARTMENTS.slice();
-  if (selected && !list.includes(selected)) list.push(selected); // keep old custom values
+  if (selected && !list.includes(selected)) list.push(selected);
   sel.innerHTML = '<option value="">Select Department</option>' +
     list.map(d => `<option value="${esc(d)}">${esc(d)}</option>`).join("");
   sel.value = selected || "";
 }
-
 function show(msg, ok = true) {
   const m = document.getElementById("message");
   m.textContent = msg;
   m.className = ok ? "ok" : "err";
 }
-
 async function loadStudents() {
   try {
     const res = await fetch(API);
@@ -43,15 +35,12 @@ async function loadStudents() {
     show("Could not load students: " + e.message, false);
   }
 }
-
 function esc(s) {
   return String(s ?? "").replace(/[&<>"']/g, c =>
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
-
 function renderTable() {
   const body = document.getElementById("studentTable");
-  // S.No is always 1,2,3... in order, so it renumbers automatically after a delete.
   body.innerHTML = students.map((s, i) => `
     <tr>
       <td>${i + 1}</td>
@@ -65,7 +54,6 @@ function renderTable() {
       </div></td>
     </tr>`).join("");
 }
-
 async function saveStudent() {
   const id = document.getElementById("studentId").value;
   const student = {
@@ -76,7 +64,6 @@ async function saveStudent() {
     department: document.getElementById("department").value
   };
   if (!student.name) { show("Name is required", false); return; }
-
   try {
     const res = await fetch(API, {
       method: id ? "PUT" : "POST",
@@ -92,7 +79,6 @@ async function saveStudent() {
     show("Error: " + e.message, false);
   }
 }
-
 function editStudent(id) {
   const s = students.find(x => x.id === id);
   if (!s) return;
@@ -104,7 +90,6 @@ function editStudent(id) {
   document.getElementById("formTitle").textContent = "Edit Student";
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
-
 async function deleteStudent(id) {
   if (!confirm("Delete this student?")) return;
   try {
@@ -117,13 +102,11 @@ async function deleteStudent(id) {
     show("Error: " + e.message, false);
   }
 }
-
 function resetForm(clearMsg = true) {
   ["studentId", "name", "email", "phone"].forEach(i => document.getElementById(i).value = "");
   fillDepartments("");
   document.getElementById("formTitle").textContent = "Add Student";
   if (clearMsg) show("");
 }
-
 fillDepartments("");
 loadStudents();
