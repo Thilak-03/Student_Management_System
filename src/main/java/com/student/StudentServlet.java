@@ -24,7 +24,6 @@ public class StudentServlet extends HttpServlet {
         String department;
     }
 
-    // Creates the table if missing, and renames the old "course" column to "department".
     @Override
     public void init() throws ServletException {
         try (Connection c = DBConnection.getConnection();
