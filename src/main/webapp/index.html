@@ -9,13 +9,12 @@
 <body>
   <div class="container">
     <h1>Student Management System</h1>
-
     <div class="card">
       <h2 id="formTitle">Add Student</h2>
       <input type="hidden" id="studentId">
       <input id="name" placeholder="Name *">
       <input id="email" type="email" placeholder="Email">
-      <input id="phone" placeholder="Phone">
+      <input id="phone" placeholder="Phone" maxlength="10" inputmode="numeric">
       <select id="department"></select>
       <div class="row">
         <button id="saveBtn" onclick="saveStudent()">Save</button>
@@ -23,7 +22,6 @@
       </div>
       <p id="message"></p>
     </div>
-
     <div class="card">
       <h2>Students</h2>
       <div class="table-wrap">
